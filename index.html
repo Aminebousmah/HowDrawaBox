@@ -92,6 +92,15 @@
           <div class="t">Dessine librement</div>
           <div class="d" id="freeHint"></div>
         </div>
+        <div id="shapeResult" aria-live="polite" hidden>
+          <div class="eyebrow">Dernier trait</div>
+          <div style="display:flex;align-items:baseline;gap:9px;margin:6px 0 16px">
+            <span class="title" id="shapeName" style="font-size:24px"></span>
+            <span class="sub mono" id="shapeSure"></span>
+          </div>
+          <div class="qualities" id="shapeRows"></div>
+          <p class="sub" id="shapeNote" style="line-height:1.5"></p>
+        </div>
 
         <!-- état vide -->
         <div class="empty" id="panelEmpty">

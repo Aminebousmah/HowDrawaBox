@@ -1,0 +1,150 @@
+{
+ "demo": true,
+ "lessons": [],
+ "exercises": [
+  {
+   "id": "demo-superimposedlines",
+   "lesson": 1,
+   "name": "superimposedlines",
+   "title": "Lignes superposées",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-ghostedlines",
+   "lesson": 1,
+   "name": "ghostedlines",
+   "title": "Lignes fantômées",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-ghostedplanes",
+   "lesson": 1,
+   "name": "ghostedplanes",
+   "title": "Plans fantômés",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-tablesofellipses",
+   "lesson": 1,
+   "name": "tablesofellipses",
+   "title": "Tables d'ellipses",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-ellipsesinplanes",
+   "lesson": 1,
+   "name": "ellipsesinplanes",
+   "title": "Ellipses dans des plans",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-funnels",
+   "lesson": 1,
+   "name": "funnels",
+   "title": "Entonnoirs",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-plottedperspective",
+   "lesson": 1,
+   "name": "plottedperspective",
+   "title": "Perspective tracée",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-roughperspective",
+   "lesson": 1,
+   "name": "roughperspective",
+   "title": "Perspective estimée",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-rotatedboxes",
+   "lesson": 1,
+   "name": "rotatedboxes",
+   "title": "Boîtes tournées",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-organicperspective",
+   "lesson": 1,
+   "name": "organicperspective",
+   "title": "Perspective organique",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-organicarrows",
+   "lesson": 2,
+   "name": "organicarrows",
+   "title": "Flèches organiques",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-contourlines",
+   "lesson": 2,
+   "name": "contourlines",
+   "title": "Lignes de contour",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-textureanalysis",
+   "lesson": 2,
+   "name": "textureanalysis",
+   "title": "Analyse de textures",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-dissections",
+   "lesson": 2,
+   "name": "dissections",
+   "title": "Dissections",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-formintersections",
+   "lesson": 2,
+   "name": "formintersections",
+   "title": "Intersections de formes",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  },
+  {
+   "id": "demo-organicintersections",
+   "lesson": 2,
+   "name": "organicintersections",
+   "title": "Intersections organiques",
+   "url": "https://drawabox.com/",
+   "images": [],
+   "markdown": ""
+  }
+ ]
+}

@@ -6,13 +6,13 @@
 
    Chaque validate(points[, target]) -> { score, metrics{}, feedback[] } | null */
 
-import { analyzeStroke, q } from './geometry.js';
+import { analyzeStroke, q, confidence, fluidity, steadiness } from './geometry.js';
 
 export const TAU = { arc: 0.05, wobble: 0.013, ang: 0.14 };
 
 function common(a) {
-  const qFluid = q(a.wobble, TAU.wobble) * (a.reversals <= 2 ? 1 : Math.exp(-Math.pow((a.reversals - 2) / 4, 2)));
-  const qConf = Math.pow(0.5, a.stallCount) * Math.exp(-Math.pow(a.retrace / 0.05, 2));
+  const qFluid = fluidity(a, TAU.wobble);
+  const qConf = confidence(a);
   const qStraight = q(a.arc, TAU.arc);
   return { qFluid, qConf, qStraight };
 }
@@ -26,7 +26,7 @@ function confFeedback(a, k, extra = []) {
   const fb = [...extra];
   if (a.stallCount > 0) fb.push({ t: 'bad', m: `Ralentissement au milieu (${a.stallCount}) — pars d'un coup, sans t'arrêter.` });
   if (a.retrace > 0.06) fb.push({ t: 'bad', m: `Aller-retour / gribouillage — une seule passe franche.` });
-  if (k.qFluid < 0.55) fb.push({ t: 'warn', m: `Trait hésitant — fais confiance au bras, ne corrige pas en cours de route.` });
+  if (steadiness(a, TAU.wobble) < 0.55) fb.push({ t: 'warn', m: `Trait hésitant — fais confiance au bras, ne corrige pas en cours de route.` });
   return fb;
 }
 

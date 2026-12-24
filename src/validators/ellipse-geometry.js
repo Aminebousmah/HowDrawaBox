@@ -5,7 +5,7 @@
    1. la RÉGULARITÉ de la forme (une ellipse lisse et égale) — priorité absolue ;
    2. le DRAW-THROUGH : 2 tours complets (idéal) ou 3 (acceptable) avant de lever le stylo. */
 
-import { cleanPath, resample, K } from './geometry.js';
+import { cleanPath, countStalls, resample, K } from './geometry.js';
 
 /* Résout un système NxN par élimination de Gauss avec pivot partiel. */
 export function solveN(M, v) {
@@ -84,18 +84,7 @@ export function motionMetrics(pts) {
   for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
   const duration = pts[pts.length - 1].t - pts[0].t;
   const meanSpeed = L / (duration || 1e-9);
-  const spd = [];
-  for (let i = 1; i < pts.length; i++) {
-    const dt = (pts[i].t - pts[i - 1].t) || 1e-9;
-    spd.push(Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) / dt);
-  }
-  const peak = Math.max(...spd, 1e-9);
-  let stallCount = 0;
-  for (let i = 1; i < spd.length - 1; i++) {
-    const f = i / spd.length;
-    if (f < 0.1 || f > 0.9) continue;
-    if (spd[i] < spd[i - 1] && spd[i] <= spd[i + 1] && spd[i] < 0.25 * peak) stallCount++;
-  }
+  const stallCount = countStalls(pts, 0.1, 0.9);
   return { L, duration, meanSpeed, stallCount };
 }
 

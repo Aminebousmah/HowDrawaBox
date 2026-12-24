@@ -4,6 +4,7 @@
 
 import { validate as validateSuperimposed, sessionFraying } from './superimposed-lines.js';
 import { validate as validateGhosted } from './ghosted-lines.js';
+import { analyzeStroke, fluidity } from './geometry.js';
 import { analyzeEllipse } from './ellipse-geometry.js';
 import { validate as validateEllipsePlane } from './ellipses-in-planes.js';
 import { validate as validateFunnel } from './funnels.js';
@@ -148,6 +149,21 @@ const quad = { type: 'plane', corners: [{ x: 200, y: 200 }, { x: 600, y: 200 }, 
 const topEdge = makeStroke(u => ({ x: 200 + 400 * u, y: 200 }));
 const gp = validateGhostedPlane(topEdge, quad);
 check('trait sur une arête du plan -> score haut', gp.score > 0.9, `score=${pct(gp.score)}`);
+
+// ---------- Bruit du capteur : ce ne sont pas des hésitations ----------
+console.log('\n# bruit');
+const rounded = makeStroke(u => ({ x: Math.round(100 + 400 * u), y: Math.round(200 + 37 * u) }), 60);
+check('l\'arrondi au pixel n\'est pas une correction', analyzeStroke(rounded).reversals === 0, `rev=${analyzeStroke(rounded).reversals}`);
+const jittery = makeStroke(u => ({ x: 100 + 400 * u, y: 200 }), 60).map((p, i) => ({ ...p, t: p.t + (i % 2 ? 6 : 0) }));
+check('des horodatages irréguliers ne sont pas un ralentissement', analyzeStroke(jittery).stallCount === 0);
+const paused = makeStroke(u => ({ x: 100 + 400 * u, y: 200 }), 60).map((p, i) => ({ ...p, t: p.t + (i > 30 ? 300 : 0) }));
+check('une pause de 300 ms au milieu en est un', analyzeStroke(paused).stallCount === 1, `stalls=${analyzeStroke(paused).stallCount}`);
+const landing = makeStroke(u => ({ x: 100 + 400 * (1 - (1 - u) ** 3), y: 200 }), 60);
+check('freiner pour finir est normal', analyzeStroke(landing).stallCount === 0, `stalls=${analyzeStroke(landing).stallCount}`);
+
+const halting = makeStroke(u => ({ x: 100 + 400 * u, y: 200 }), 80)
+  .map((p, i) => ({ ...p, t: p.t + 300 * [25, 45].filter(k => i > k).length }));
+check('droit mais arrêté deux fois : pas fluide', fluidity(analyzeStroke(halting), 0.013) < 0.3, `f=${fluidity(analyzeStroke(halting), 0.013)}`);
 
 console.log(`\n${pass} ok, ${fail} fail`);
 process.exit(fail ? 1 : 0);

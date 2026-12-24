@@ -8,7 +8,10 @@ const trCache = new Map(); // path -> markdown | null
 
 export async function loadContent() {
   if (cache) return cache;
-  const res = await fetch('drawabox.json');
+  let res = await fetch('drawabox.json');
+  // Le cours n'est pas redistribuable. Sans lui, on garde les 16 exercices notés, qui
+  // ne dépendent que de ce dépôt : c'est ce que montre la démonstration en ligne.
+  if (res.status === 404) res = await fetch('content-extra/demo.json');
   if (!res.ok) throw new Error(`drawabox.json: ${res.status}`);
   cache = await res.json();
   return cache;

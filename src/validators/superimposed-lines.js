@@ -6,7 +6,7 @@
      target = { ax, ay, bx, by }  (la guideline)
    Fraying = mesure de niveau session : voir sessionFraying(). */
 
-import { analyzeStroke, distToSegment, q, dist } from './geometry.js';
+import { analyzeStroke, distToSegment, q, dist, confidence, fluidity, steadiness } from './geometry.js';
 
 export const TAU = { arc: 0.030, wobble: 0.010, adherence: 0.045 };
 
@@ -19,10 +19,10 @@ export function validate(points, target) {
   for (const p of a.rs) adh += distToSegment(p.x, p.y, target.ax, target.ay, target.bx, target.by);
   const adherence = (adh / a.rs.length) / a.L;
 
-  const qWob = q(a.wobble, TAU.wobble) * (a.reversals <= 2 ? 1 : Math.exp(-Math.pow((a.reversals - 2) / 4, 2)));
+  const qWob = fluidity(a, TAU.wobble);
   const qArc = q(a.arc, TAU.arc);
   const qAdh = q(adherence, TAU.adherence);
-  const qConf = Math.pow(0.5, a.stallCount) * Math.exp(-Math.pow(a.retrace / 0.05, 2));
+  const qConf = confidence(a);
 
   // pondération orientée confiance (l'adhérence n'est pas le but de l'exercice)
   const score = 0.40 * qWob + 0.25 * qConf + 0.20 * qArc + 0.15 * qAdh;
@@ -30,7 +30,7 @@ export function validate(points, target) {
   const feedback = [];
   if (a.stallCount > 0) feedback.push({ t: 'bad', m: `Ralentissement au milieu du trait (${a.stallCount}) — pousse le trait d'un coup.` });
   if (a.retrace > 0.06) feedback.push({ t: 'bad', m: `Aller-retour détecté — une seule passe franche.` });
-  if (qWob < 0.6) feedback.push({ t: 'bad', m: `Trait hésitant : tu corriges en route. Trace plus vite, fais confiance au bras.` });
+  if (steadiness(a, TAU.wobble) < 0.6) feedback.push({ t: 'bad', m: `Trait hésitant : tu corriges en route. Trace plus vite, fais confiance au bras.` });
   else if (qArc < 0.6) feedback.push({ t: 'warn', m: `Trait fluide mais bombé — vise mieux l'axe.` });
   if (qAdh < 0.5 && qWob > 0.6) feedback.push({ t: 'warn', m: `Tu t'écartes de la ligne guide, mais le geste est propre.` });
   if (feedback.length === 0) feedback.push({ t: 'good', m: `Trait confiant. Continue.` });

@@ -1,0 +1,32 @@
+{
+  "lines": 25355,
+  "duration_ms": {
+    "p10": 216,
+    "p50": 453,
+    "p90": 1328
+  },
+  "score": {
+    "p10": 63,
+    "p50": 91,
+    "p90": 99
+  },
+  "flagged_stall": 0.1591,
+  "flagged_retrace": 0.0124,
+  "flagged_hesitant": 0.1761,
+  "flagged_bowed": 0.1173,
+  "no_remark": 0.6045,
+  "slow_vs_fast": {
+    "slowest_quarter": {
+      "median_wobble": 0.00394,
+      "median_arc": 0.00875,
+      "corrected": 0.5937,
+      "stalled": 0.4124
+    },
+    "fastest_quarter": {
+      "median_wobble": 0.00283,
+      "median_arc": 0.011,
+      "corrected": 0.2389,
+      "stalled": 0.0194
+    }
+  }
+}
