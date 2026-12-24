@@ -61,6 +61,51 @@ export function solve3(M, v) {
 // qualité douce : 1 = parfait, ->0 = mauvais
 export function q(m, tau) { return Math.exp(-(m / tau) * (m / tau)); }
 
+/* Seuils calés sur de vrais traits (ml/reference.mjs, chiffres dans le README). En dessous,
+   on compte le bruit du capteur et l'arrondi au pixel, pas des hésitations de la main. */
+export const SWING = 0.004;       // écart mini d'une correction, en part de la longueur
+export const SPEED_WINDOW = 40;   // ms : durée sur laquelle une vitesse a un sens
+
+/* Changements de sens d'un signal, en ignorant les va-et-vient plus petits que `swing`. */
+export function countTurns(values, swing) {
+  let turns = 0, dir = 0, low = values[0], high = values[0];
+  for (const v of values) {
+    if (v > high) high = v;
+    if (v < low) low = v;
+    if (dir >= 0 && high - v >= swing) { if (dir) turns++; dir = -1; low = v; high = v; }
+    else if (dir <= 0 && v - low >= swing) { if (dir) turns++; dir = 1; high = v; low = v; }
+  }
+  return turns;
+}
+
+/* Ralentissements nets au milieu du trait (entre les parts `from` et `to` de sa durée) : la
+   vitesse tombe sous le quart de son maximum, puis repart. Deux points reçus à 1 ms
+   d'intervalle ne disent rien de la vitesse : elle est donc mesurée sur une fenêtre de temps. */
+export function countStalls(pts, from, to) {
+  const n = pts.length, cum = [0];
+  for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  const t0 = pts[0].t, total = pts[n - 1].t - t0;
+  if (!(total > SPEED_WINDOW * 2)) return 0;         // trop bref pour contenir un arrêt
+  let j = 0;
+  const at = t => {                                  // chemin parcouru à l'instant t
+    while (j < n - 2 && pts[j + 1].t < t) j++;
+    while (j > 0 && pts[j].t > t) j--;
+    const dt = pts[j + 1].t - pts[j].t || 1e-9;
+    return cum[j] + Math.max(0, Math.min(1, (t - pts[j].t) / dt)) * (cum[j + 1] - cum[j]);
+  };
+  const speeds = [], half = SPEED_WINDOW / 2;
+  for (let t = t0 + half; t <= t0 + total - half; t += half / 2)
+    speeds.push({ part: (t - t0) / total, v: (at(t + half) - at(t - half)) / SPEED_WINDOW });
+  const slow = 0.25 * Math.max(...speeds.map(s => s.v));
+  let stalls = 0, inside = false, moving = false;
+  for (const { part, v } of speeds) {
+    if (v >= slow) { if (inside) { stalls++; inside = false; } moving = true; }
+    else if (moving && part >= from && part <= to) inside = true;
+    else if (part > to) inside = false;              // il ralentit pour s'arrêter : c'est normal
+  }
+  return stalls;
+}
+
 /* Analyse géométrique commune d'un trait (droiture + fluidité + confiance).
    Retourne les grandeurs brutes ; chaque validateur décide de la pondération.
    Le repère (arc/wobble) est intrinsèque au trait (PCA), indépendant de toute cible. */
@@ -103,31 +148,13 @@ export function analyzeStroke(rawPts) {
   for (const r of res) ssum += r * r;
   const wobble = Math.sqrt(ssum / K) / L;
 
-  // reversals = inversions de signe de la dérivée du résidu (micro-corrections)
-  let reversals = 0, prevSign = 0;
-  for (let i = 1; i < K; i++) {
-    const d = res[i] - res[i - 1];
-    if (Math.abs(d) < L * 1e-4) continue;
-    const sg = Math.sign(d);
-    if (prevSign && sg !== prevSign) reversals++;
-    prevSign = sg;
-  }
+  // reversals = corrections successives d'un côté puis de l'autre
+  const reversals = countTurns(res, SWING * L);
 
   // confiance : durée, vitesse, stalls, aller-retour
   const duration = pts[pts.length - 1].t - pts[0].t;
   const meanSpeed = L / (duration || 1e-9);
-  const spd = [];
-  for (let i = 1; i < pts.length; i++) {
-    const dt = (pts[i].t - pts[i - 1].t) || 1e-9;
-    spd.push(Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y) / dt);
-  }
-  const peak = Math.max(...spd, 1e-9);
-  let stallCount = 0;
-  for (let i = 1; i < spd.length - 1; i++) {
-    const f = i / spd.length;
-    if (f < 0.15 || f > 0.85) continue;
-    if (spd[i] < spd[i - 1] && spd[i] <= spd[i + 1] && spd[i] < 0.25 * peak) stallCount++;
-  }
+  const stallCount = countStalls(pts, 0.15, 0.85);
   let back = 0;
   const oriented = along.slice();
   if (oriented[K - 1] < oriented[0]) oriented.reverse();
@@ -139,3 +166,14 @@ export function analyzeStroke(rawPts) {
     start: rs[0], end: rs[K - 1],
   };
 }
+
+/* Confiance : chaque arrêt la divise par deux, revenir en arrière la fait chuter. */
+export const confidence = a => Math.pow(0.5, a.stallCount) * Math.exp(-Math.pow(a.retrace / 0.05, 2));
+
+/* Régularité : ni tremblement, ni corrections en route. */
+export const steadiness = (a, tauWobble) =>
+  q(a.wobble, tauWobble) * (a.reversals <= 2 ? 1 : Math.exp(-Math.pow((a.reversals - 2) / 4, 2)));
+
+/* Fluidité : régulier et sans arrêt. Un trait peut être parfaitement droit et s'arrêter
+   plusieurs fois : il n'est pas fluide pour autant. */
+export const fluidity = (a, tauWobble) => Math.min(steadiness(a, tauWobble), confidence(a));

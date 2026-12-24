@@ -15,3 +15,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+# Traits Quick, Draw! téléchargés par ml/
+ml/data/

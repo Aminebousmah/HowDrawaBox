@@ -20,7 +20,9 @@ export class StrokeCapture {
     canvas.addEventListener('pointermove', this._move = e => {
       if (!this.capturing) return;
       e.preventDefault();
-      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      // la liste peut être vide : l'événement lui-même porte alors la position
+      const coalesced = e.getCoalescedEvents?.() ?? [];
+      const evs = coalesced.length ? coalesced : [e];
       for (const ev of evs) this.current.push(this._pt(ev.clientX !== undefined ? ev : e));
       this.onLive && this.onLive(this.current);
     });

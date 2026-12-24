@@ -1,6 +1,8 @@
 /* Orchestrateur : Parcours (accueil) · Pratique · Lecture.
    Thème soft/dark, bilingue FR/EN, progression persistante (localStorage). */
 
+import { decodeModel, recognise } from '../learn/shape.js';
+import { compare } from '../learn/compare.js';
 import { loadContent, loadManifest, isTranslated, fetchTranslation, fetchLessonPage, renderMarkdown,
          lessonMarkdown, loadVideos, videosFor, videoForThumb, playlistFor, videoTitle,
          frTitle, frPartIntro, frSection, loadAnatomy } from '../content/loader.js';
@@ -84,6 +86,7 @@ function buildHome() {
   const inner = $('homeInner');
   inner.innerHTML = '';
   for (const b of qa('#homeTabs [data-tab]')) b.classList.toggle('on', b.dataset.tab === homeTab);
+  $('homeTabs').hidden = !!data.demo;
   if (homeTab === 'challenges') return buildChallenges(inner);
 
   // hero reprise
@@ -109,6 +112,8 @@ function buildHome() {
     el.querySelector('#resumeBtn').addEventListener('click', () => openItem(rEx, 'exercise'));
   }
 
+  if (data.demo) return buildDemo(inner);
+
   // parcours : leçons dans l'ordre, avec verrouillage progressif
   const lessons = data.lessons.filter(l => !isChallenge(l));
   const head = document.createElement('div');
@@ -127,6 +132,24 @@ function buildHome() {
   }
 
   // Section tierce : anatomie humaine (Sinix Design), hors cursus Drawabox.
+  if (anatomy && anatomy.topics && anatomy.topics.length) inner.appendChild(anatomySection());
+}
+
+/* Sans le cours : les exercices notés, et un lien vers la source. */
+function buildDemo(inner) {
+  const head = document.createElement('div');
+  head.className = 'parcours-head';
+  head.innerHTML = `<h3>Exercices notés en direct</h3><span>${data.exercises.length} exercices</span>`;
+  inner.appendChild(head);
+  const intro = document.createElement('div');
+  intro.className = 'parthead';
+  intro.innerHTML = `<p>Le texte du cours n'est pas inclus : il appartient à Drawabox et se lit gratuitement sur
+    <a href="https://drawabox.com" target="_blank" rel="noopener">drawabox.com</a>. L'analyse du trait, elle, est complète.</p>`;
+  inner.appendChild(intro);
+  const list = document.createElement('div');
+  list.className = 'exlist';
+  for (const ex of data.exercises) list.appendChild(exerciseRow(ex));
+  inner.appendChild(list);
   if (anatomy && anatomy.topics && anatomy.topics.length) inner.appendChild(anatomySection());
 }
 
@@ -489,6 +512,22 @@ function eraseAt(strokes, x, y, r = ERASE_RADIUS) {
   return hit;
 }
 
+/* Reconnaissance de la forme et comparaison à de vrais traits, en dessin libre.
+   Chargées au premier trait. Si un fichier manque, le dessin libre reste utilisable. */
+let learned = null;
+function loadLearned() {
+  return learned ??= Promise.all(['shape-model', 'reference'].map(async name => {
+    const res = await fetch(`src/learn/${name}.json`);
+    if (!res.ok) throw new Error(`${name}: ${res.status}`);
+    return res.json();
+  })).then(([model, reference]) => ({ model: decodeModel(model), reference }))
+    .catch(e => { console.warn('reconnaissance indisponible', e); return null; });
+}
+const SHAPE_NAMES = {
+  line: 'Ligne', circle: 'Cercle', square: 'Carré', triangle: 'Triangle', zigzag: 'Zigzag', squiggle: 'Trait libre',
+};
+const thousands = n => n.toLocaleString('fr-FR');
+
 class Practice {
   constructor(ex, mode) {
     this.ex = ex; this.mode = mode;
@@ -521,13 +560,14 @@ class Practice {
     this.target = this.mode.makeTarget(this.renderer.w, this.renderer.h, this.len());
     this.strokes = [];
     $('panelFree').hidden = !this.mode.free;
+    $('shapeResult').hidden = true;
     $('panelEmpty').hidden = !!this.mode.free;
     $('panelResult').hidden = true;
     $('panelFoot').hidden = true;
     this.draw(); this.updateChips();
   }
 
-  undo() { this.strokes.pop(); this.draw(); this.updateChips(); }
+  undo() { $('shapeResult').hidden = true; this.strokes.pop(); this.draw(); this.updateChips(); }
 
   /* Gomme : on efface au fil du geste plutôt qu'au relâché, pour un retour immédiat. */
   get erasing() { return this.mode.free && tool.eraser; }
@@ -548,6 +588,7 @@ class Practice {
       // repeindre ce qui est déjà sur la page.
       this.strokes.push({ pts, tool: { ...tool } });
       this.updateChips(); this.draw();
+      this.recogniseStroke(pts);
       return;
     }
     const res = this.mode.validate(pts, this.target);
@@ -559,6 +600,22 @@ class Practice {
     this.showResult(res);
     this.updateChips();
     this.draw();
+  }
+
+  async recogniseStroke(pts) {
+    const tools = await loadLearned();
+    if (!tools || practice !== this || this.strokes.at(-1)?.pts !== pts) return;   // un autre trait a suivi
+    const found = recognise(tools.model, pts);
+    const rows = found?.shape ? compare(tools.reference, found.shape, pts) : [];
+    $('shapeResult').hidden = !found;
+    if (!found) return;
+    $('shapeName').textContent = found.shape ? SHAPE_NAMES[found.shape] : 'Forme non reconnue';
+    $('shapeSure').textContent = found.shape ? `sûr à ${Math.round(found.confidence * 100)} %` : '';
+    $('shapeRows').innerHTML = rows.map(r =>
+      qRow({ label: r.label, value: r.percent, band: scoreBand(r.percent / 100) })).join('');
+    $('shapeNote').textContent = rows.length
+      ? `Meilleur que ce pourcentage de ${thousands(tools.reference.counts[found.shape])} traits du même genre, dessinés par des joueurs de Quick, Draw!, souvent à la souris ou au doigt.`
+      : 'Trace une ligne ou un cercle d\'un seul geste pour te comparer à de vrais traits.';
   }
 
   /* En exercice noté, le trait est rendu avec des réglages fixes : sa lisibilité ne

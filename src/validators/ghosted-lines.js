@@ -7,7 +7,7 @@
    validate(points, target) -> { score, metrics{}, feedback[] }
      target = { start:{x,y}, end:{x,y} } */
 
-import { analyzeStroke, q, dist } from './geometry.js';
+import { analyzeStroke, q, dist, confidence, fluidity, steadiness } from './geometry.js';
 
 export const TAU = { arc: 0.030, wobble: 0.010, endpoint: 0.030 };
 
@@ -32,12 +32,12 @@ export function validate(points, target) {
   }
   const overshoot = Math.max(0, (a.L - idealL) / idealL); // trait plus long que la cible
 
-  const qWob = q(a.wobble, TAU.wobble) * (a.reversals <= 2 ? 1 : Math.exp(-Math.pow((a.reversals - 2) / 4, 2)));
+  const qWob = fluidity(a, TAU.wobble);
   const qArc = q(a.arc, TAU.arc);
   const qStart = q(startErr, TAU.endpoint);
   const qEnd = q(endErr, TAU.endpoint);
   const qAcc = 0.5 * (qStart + qEnd);
-  const qConf = Math.pow(0.5, a.stallCount) * Math.exp(-Math.pow(a.retrace / 0.05, 2));
+  const qConf = confidence(a);
 
   // ghosted : la précision compte davantage, la confiance reste centrale
   const score = 0.30 * qAcc + 0.25 * qWob + 0.20 * qArc + 0.25 * qConf;
@@ -45,7 +45,7 @@ export function validate(points, target) {
   const feedback = [];
   if (a.stallCount > 0) feedback.push({ t: 'bad', m: `Ralentissement au milieu (${a.stallCount}) — le trait doit partir d'un coup.` });
   if (a.retrace > 0.06) feedback.push({ t: 'bad', m: `Aller-retour détecté — une seule passe.` });
-  if (qWob < 0.6) feedback.push({ t: 'bad', m: `Trait hésitant : fais confiance au bras plutôt que de corriger.` });
+  if (steadiness(a, TAU.wobble) < 0.6) feedback.push({ t: 'bad', m: `Trait hésitant : fais confiance au bras plutôt que de corriger.` });
   if (qEnd < 0.5) feedback.push({ t: 'warn', m: `Tu rates le point d'arrivée — regarde la cible, pas la pointe.` });
   if (qStart < 0.5) feedback.push({ t: 'warn', m: `Départ mal placé — pose bien la pointe sur le point de départ.` });
   if (qArc < 0.6 && qWob > 0.6) feedback.push({ t: 'warn', m: `Geste fluide mais bombé entre les deux points.` });
