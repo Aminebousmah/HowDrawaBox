@@ -15,6 +15,8 @@ Un entraîneur de dessin basé sur le cursus [Drawabox](https://drawabox.com). C
 
 ![Un trait hésitant analysé par HowDrawaBox](docs/trait_hesitant.png)
 
+**Sommaire** : [Le problème](#le-problème) · [Comment ça marche](#comment-ça-marche) · [Ce que mesurent les validateurs](#ce-que-mesurent-les-validateurs) · [Étalonné sur de vrais traits](#étalonné-sur-de-vrais-traits) · [Reconnaissance de forme, dans le navigateur](#reconnaissance-de-forme-dans-le-navigateur) · [L'application](#lapplication) · [Démarrage](#démarrage) · [Structure](#structure) · [Limites](#limites)
+
 ## Le problème
 
 Drawabox ne juge pas la ressemblance d'un dessin, mais **la qualité du geste** : un trait se trace d'un mouvement franc, sans s'arrêter pour corriger. Or une fois le dessin rendu en image, cette information a disparu. Un correcteur qui analyse l'image finale ne peut donc pas enseigner Drawabox.
